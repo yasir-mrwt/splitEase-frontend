@@ -1,0 +1,22 @@
+# Dependencies
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Production
+dist
+dist-ssr
+
+# Local development
+.DS_Store
+*.local
+
+# IDE
+.vscode/
+.idea/
