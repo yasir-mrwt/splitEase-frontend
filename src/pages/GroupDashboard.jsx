@@ -2,17 +2,14 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Plus,
-  DollarSign,
-  Users,
-  TrendingUp,
   Copy,
   Check,
   Trash2,
-  Calendar,
+  ArrowRight,
+  AlertCircle,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
-import Card from "../components/Card";
 import Modal from "../components/Modal";
 import Input from "../components/Input";
 import { useGroup } from "../context/GroupContext";
@@ -35,7 +32,6 @@ const GroupDashboard = () => {
     amount: "",
     paidBy: "",
     splitBetween: [],
-    splitEqually: true,
   });
 
   useEffect(() => {
@@ -79,7 +75,6 @@ const GroupDashboard = () => {
       amount: "",
       paidBy: group.members[0]?.id || "",
       splitBetween: group.members.map((m) => m.id),
-      splitEqually: true,
     });
 
     setShowAddExpense(false);
@@ -132,14 +127,14 @@ const GroupDashboard = () => {
 
     if (diffDays === 0) return "Today";
     if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
 
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
   if (!group) {
     return (
-      <div className="min-h-screen gradient-bg flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-coral-500 border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-slate-warm-600">Loading group...</p>
@@ -155,119 +150,90 @@ const GroupDashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-cream-50">
+    <div className="min-h-screen bg-white">
       <Navbar showBack onBack={() => navigate("/")} />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        {/* Header */}
         <div className="mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
-              <h1 className="text-4xl font-display font-bold text-slate-warm-900 mb-2">
+              <h1 className="text-3xl font-display font-bold text-slate-warm-900 mb-2">
                 {group.name}
               </h1>
-              <p className="text-slate-warm-600">
-                {group.members.length} members · {group.expenses.length}{" "}
-                expenses
-              </p>
+              <div className="flex items-center gap-4 text-sm text-slate-warm-600">
+                <span>{group.members.length} members</span>
+                <span className="w-1 h-1 rounded-full bg-slate-warm-300"></span>
+                <span>{group.expenses.length} expenses</span>
+                <span className="w-1 h-1 rounded-full bg-slate-warm-300"></span>
+                <span className="font-mono">
+                  {formatCurrency(totalExpenses)}
+                </span>
+              </div>
             </div>
 
             <div className="flex gap-3">
               <Button
                 variant="secondary"
+                size="sm"
                 icon={copied ? Check : Copy}
                 onClick={handleShareLink}
               >
-                {copied ? "Copied!" : "Share Link"}
+                {copied ? "Copied" : "Share link"}
               </Button>
 
-              <Button icon={Plus} onClick={() => setShowAddExpense(true)}>
-                Add Expense
+              <Button
+                size="sm"
+                icon={Plus}
+                onClick={() => setShowAddExpense(true)}
+              >
+                Add expense
               </Button>
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4 mb-8">
-            <Card className="animate-slide-up">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-slate-warm-600 mb-1">
-                    Total Spent
-                  </p>
-                  <p className="text-3xl font-bold font-display text-slate-warm-900">
-                    {formatCurrency(totalExpenses)}
-                  </p>
-                </div>
-                <div className="bg-coral-100 p-3 rounded-xl">
-                  <DollarSign className="w-6 h-6 text-coral-600" />
-                </div>
-              </div>
-            </Card>
-
-            <Card className="animate-slide-up">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-slate-warm-600 mb-1">Per Person</p>
-                  <p className="text-3xl font-bold font-display text-slate-warm-900">
-                    {formatCurrency(totalExpenses / group.members.length)}
-                  </p>
-                </div>
-                <div className="bg-teal-100 p-3 rounded-xl">
-                  <Users className="w-6 h-6 text-teal-600" />
-                </div>
-              </div>
-            </Card>
-
-            <Card
-              hover
-              className="animate-slide-up cursor-pointer"
+          {/* Settlement banner */}
+          {group.expenses.length > 0 && (
+            <button
               onClick={() => navigate(`/group/${groupId}/settlement`)}
+              className="w-full border border-coral-200 bg-coral-50 hover:bg-coral-100 rounded-lg p-4 text-left transition-colors group"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-warm-600 mb-1">Settlement</p>
-                  <p className="text-2xl font-bold font-display text-coral-600">
-                    View Details →
+                  <p className="text-sm font-medium text-slate-warm-900 mb-1">
+                    Ready to settle up?
+                  </p>
+                  <p className="text-xs text-slate-warm-600">
+                    See who owes whom
                   </p>
                 </div>
-                <div className="bg-cream-100 p-3 rounded-xl">
-                  <TrendingUp className="w-6 h-6 text-cream-600" />
-                </div>
+                <ArrowRight className="w-5 h-5 text-coral-600 group-hover:translate-x-1 transition-transform" />
               </div>
-            </Card>
-          </div>
+            </button>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
+          {/* Expenses Column */}
           <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-display font-bold text-slate-warm-900">
-                Expenses
-              </h2>
-              {group.expenses.length > 0 && (
-                <span className="text-sm text-slate-warm-600">
-                  {group.expenses.length} total
-                </span>
-              )}
-            </div>
+            <h2 className="text-lg font-semibold text-slate-warm-900 mb-4">
+              Expenses
+            </h2>
 
             {group.expenses.length === 0 ? (
-              <Card className="text-center py-12">
-                <div className="bg-slate-warm-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <DollarSign className="w-8 h-8 text-slate-warm-400" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-warm-900 mb-2">
-                  No expenses yet
-                </h3>
-                <p className="text-slate-warm-600 mb-6">
-                  Add your first expense to start tracking
-                </p>
-                <Button onClick={() => setShowAddExpense(true)} icon={Plus}>
-                  Add Expense
+              <div className="border border-dashed border-slate-warm-300 rounded-lg p-12 text-center">
+                <p className="text-slate-warm-600 mb-4">No expenses yet</p>
+                <Button
+                  onClick={() => setShowAddExpense(true)}
+                  icon={Plus}
+                  size="sm"
+                >
+                  Add first expense
                 </Button>
-              </Card>
+              </div>
             ) : (
-              <div className="space-y-3">
-                {[...group.expenses].reverse().map((expense, index) => {
+              <div className="space-y-2">
+                {[...group.expenses].reverse().map((expense) => {
                   const paidByMember = group.members.find(
                     (m) => m.id === expense.paidBy
                   );
@@ -275,79 +241,81 @@ const GroupDashboard = () => {
                     expense.amount / expense.splitBetween.length;
 
                   return (
-                    <Card key={expense.id} hover className="animate-slide-up">
+                    <div
+                      key={expense.id}
+                      className="border border-slate-warm-200 rounded-lg p-4 hover:border-coral-300 transition-colors group"
+                    >
                       <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <div className="flex items-start gap-3 mb-2">
                             <div
-                              className={`w-10 h-10 ${paidByMember?.avatar} rounded-full flex items-center justify-center text-white font-bold flex-shrink-0`}
+                              className={`w-8 h-8 ${paidByMember?.avatar} rounded-full flex items-center justify-center text-white font-semibold text-xs flex-shrink-0`}
                             >
                               {paidByMember?.name.charAt(0).toUpperCase()}
                             </div>
 
                             <div className="flex-1 min-w-0">
-                              <h3 className="font-semibold text-slate-warm-900 mb-1">
+                              <h3 className="font-semibold text-slate-warm-900 mb-1 truncate">
                                 {expense.description}
                               </h3>
-                              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-warm-600">
-                                <span className="badge badge-paid">
-                                  Paid by {paidByMember?.name}
-                                </span>
-                                <span className="text-slate-warm-400">•</span>
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3" />
-                                  {formatDate(expense.createdAt)}
-                                </span>
+                              <div className="flex items-center gap-2 text-xs text-slate-warm-600">
+                                <span>{paidByMember?.name} paid</span>
+                                <span className="text-slate-warm-400">·</span>
+                                <span>{formatDate(expense.createdAt)}</span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="ml-13 text-sm text-slate-warm-600">
-                            Split between {expense.splitBetween.length} people
-                            <span className="text-slate-warm-400 mx-1">·</span>
+                          <div className="ml-11 text-xs text-slate-warm-500">
+                            Split {expense.splitBetween.length} ways ·{" "}
                             {formatCurrency(splitAmount)} each
                           </div>
                         </div>
 
                         <div className="flex items-center gap-3">
                           <div className="text-right">
-                            <div className="text-2xl font-bold font-display text-slate-warm-900">
+                            <div className="font-mono font-bold text-lg text-slate-warm-900">
                               {formatCurrency(expense.amount)}
                             </div>
                           </div>
 
                           <button
                             onClick={() => confirmDelete(expense.id)}
-                            className="text-slate-warm-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                            className="opacity-0 group-hover:opacity-100 text-slate-warm-400 hover:text-red-600 p-2 rounded-lg transition-all"
                           >
-                            <Trash2 className="w-5 h-5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                    </Card>
+                    </div>
                   );
                 })}
               </div>
             )}
           </div>
 
+          {/* Members Column */}
           <div>
-            <h2 className="text-2xl font-display font-bold text-slate-warm-900 mb-4">
+            <h2 className="text-lg font-semibold text-slate-warm-900 mb-4">
               Members
             </h2>
 
-            <div className="space-y-3">
-              {group.members.map((member, index) => {
+            <div className="space-y-2">
+              {group.members.map((member) => {
                 const balance = balances[member.id] || 0;
                 const isOwed = balance > 0;
                 const owes = balance < 0;
+                const isSettled = Math.abs(balance) < 0.01;
 
                 return (
-                  <Card key={member.id} className="animate-slide-up">
+                  <div
+                    key={member.id}
+                    className="border border-slate-warm-200 rounded-lg p-4"
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div
-                          className={`w-12 h-12 ${member.avatar} rounded-full flex items-center justify-center text-white font-bold text-lg`}
+                          className={`w-10 h-10 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold`}
                         >
                           {member.name.charAt(0).toUpperCase()}
                         </div>
@@ -355,34 +323,28 @@ const GroupDashboard = () => {
                           <p className="font-semibold text-slate-warm-900">
                             {member.name}
                           </p>
-                          <p className="text-sm text-slate-warm-600">
-                            {Math.abs(balance) < 0.01 ? (
-                              <span className="text-teal-600">Settled up</span>
-                            ) : isOwed ? (
-                              <span className="text-teal-600">
-                                Gets back {formatCurrency(balance)}
-                              </span>
-                            ) : (
-                              <span className="text-coral-600">
-                                Owes {formatCurrency(Math.abs(balance))}
-                              </span>
-                            )}
+                          <p className="text-xs text-slate-warm-500">
+                            {isSettled
+                              ? "Settled"
+                              : isOwed
+                              ? "Gets back"
+                              : "Owes"}
                           </p>
                         </div>
                       </div>
 
                       {Math.abs(balance) >= 0.01 && (
                         <div
-                          className={`text-right font-mono font-bold ${
+                          className={`font-mono font-bold text-sm ${
                             isOwed ? "text-teal-600" : "text-coral-600"
                           }`}
                         >
-                          {isOwed ? "+" : "-"}
+                          {isOwed ? "+" : "−"}
                           {formatCurrency(Math.abs(balance))}
                         </div>
                       )}
                     </div>
-                  </Card>
+                  </div>
                 );
               })}
             </div>
@@ -390,16 +352,17 @@ const GroupDashboard = () => {
         </div>
       </main>
 
+      {/* Add Expense Modal */}
       <Modal
         isOpen={showAddExpense}
         onClose={() => setShowAddExpense(false)}
-        title="Add New Expense"
+        title="Add expense"
         size="md"
       >
         <div className="space-y-4">
           <Input
-            label="What was it for?"
-            placeholder="e.g., Dinner at Italian place, Uber ride, Groceries"
+            label="Description"
+            placeholder="Dinner, groceries, rent..."
             value={expenseForm.description}
             onChange={(e) =>
               setExpenseForm({ ...expenseForm, description: e.target.value })
@@ -418,12 +381,11 @@ const GroupDashboard = () => {
             min="0"
             step="0.01"
             required
-            icon={DollarSign}
           />
 
           <div>
             <label className="block text-sm font-medium text-slate-warm-700 mb-2">
-              Who paid? <span className="text-coral-500">*</span>
+              Who paid?
             </label>
             <select
               value={expenseForm.paidBy}
@@ -449,16 +411,16 @@ const GroupDashboard = () => {
               {group.members.map((member) => (
                 <label
                   key={member.id}
-                  className="flex items-center gap-3 p-3 border-2 border-slate-warm-200 rounded-xl hover:border-coral-400 cursor-pointer transition-colors"
+                  className="flex items-center gap-3 p-3 border border-slate-warm-200 rounded-lg hover:border-coral-300 cursor-pointer transition-colors"
                 >
                   <input
                     type="checkbox"
                     checked={expenseForm.splitBetween.includes(member.id)}
                     onChange={() => toggleMember(member.id)}
-                    className="w-5 h-5 text-coral-500 rounded focus:ring-coral-400"
+                    className="w-4 h-4 text-coral-500 rounded focus:ring-coral-400"
                   />
                   <div
-                    className={`w-8 h-8 ${member.avatar} rounded-full flex items-center justify-center text-white font-bold text-sm`}
+                    className={`w-8 h-8 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm`}
                   >
                     {member.name.charAt(0).toUpperCase()}
                   </div>
@@ -487,23 +449,27 @@ const GroupDashboard = () => {
                 expenseForm.splitBetween.length === 0
               }
             >
-              Add Expense
+              Add expense
             </Button>
           </div>
         </div>
       </Modal>
 
+      {/* Delete Confirmation Modal */}
       <Modal
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
-        title="Delete Expense?"
+        title="Delete expense?"
         size="sm"
       >
         <div className="space-y-4">
-          <p className="text-slate-warm-600">
-            Are you sure you want to delete this expense? This action cannot be
-            undone.
-          </p>
+          <div className="flex items-start gap-3 p-3 bg-slate-warm-50 rounded-lg border border-slate-warm-200">
+            <AlertCircle className="w-5 h-5 text-slate-warm-500 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-slate-warm-700">
+              This will remove the expense from the group. This action cannot be
+              undone.
+            </p>
+          </div>
           <div className="flex gap-3">
             <Button
               variant="secondary"

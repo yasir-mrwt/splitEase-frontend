@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowRight, Copy, Check, Share2 } from "lucide-react";
+import { ArrowRight, Copy, Check, AlertCircle } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
 import Card from "../components/Card";
@@ -40,15 +40,15 @@ const Settlement = () => {
   const generateSummaryText = () => {
     if (!group || settlements.length === 0) return "";
 
-    let summary = `💰 Settlement for ${group.name}\n\n`;
+    let summary = `Settlement for ${group.name}\n\n`;
 
     settlements.forEach((settlement, index) => {
-      summary += `${index + 1}. ${settlement.fromName} pays ${
+      summary += `${index + 1}. ${settlement.fromName} → ${
         settlement.toName
       }: ${formatCurrency(settlement.amount)}\n`;
     });
 
-    summary += `\n✨ Split with SplitEase`;
+    summary += `\nTotal expenses: ${formatCurrency(totalExpenses)}`;
 
     return summary;
   };
@@ -60,10 +60,10 @@ const Settlement = () => {
 
   if (!group) {
     return (
-      <div className="min-h-screen gradient-bg flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-coral-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-slate-warm-600">Loading settlement...</p>
+          <p className="text-slate-warm-600">Loading settlement data...</p>
         </div>
       </div>
     );
@@ -76,182 +76,186 @@ const Settlement = () => {
   );
 
   return (
-    <div className="min-h-screen bg-cream-50">
+    <div className="min-h-screen bg-white">
       <Navbar showBack onBack={() => navigate(`/group/${groupId}`)} />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-display font-bold text-slate-warm-900 mb-3">
-            Settlement Summary
-          </h1>
-          <p className="text-xl text-slate-warm-600">{group.name}</p>
-        </div>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        {/* Header */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-display font-bold text-slate-warm-900 mb-2">
+                Settlement
+              </h1>
+              <p className="text-slate-warm-600">{group.name}</p>
+            </div>
 
-        <div className="grid sm:grid-cols-2 gap-4 mb-8">
-          <Card className="animate-slide-up">
-            <p className="text-sm text-slate-warm-600 mb-1">Total Expenses</p>
-            <p className="text-3xl font-bold font-display text-slate-warm-900">
-              {formatCurrency(totalExpenses)}
-            </p>
-          </Card>
+            {settlements.length > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={copied ? Check : Copy}
+                onClick={handleCopySummary}
+              >
+                {copied ? "Copied" : "Copy all"}
+              </Button>
+            )}
+          </div>
 
-          <Card className="animate-slide-up">
-            <p className="text-sm text-slate-warm-600 mb-1">
-              Transactions Needed
-            </p>
-            <p className="text-3xl font-bold font-display text-slate-warm-900">
-              {settlements.length}
-            </p>
-          </Card>
+          {/* Quick stats */}
+          <div className="flex items-center gap-6 pt-4 border-t border-slate-warm-200 text-sm">
+            <div>
+              <span className="text-slate-warm-500">Total spent: </span>
+              <span className="font-mono font-semibold text-slate-warm-900">
+                {formatCurrency(totalExpenses)}
+              </span>
+            </div>
+            <div className="w-1 h-4 bg-slate-warm-200"></div>
+            <div>
+              <span className="text-slate-warm-500">Transactions needed: </span>
+              <span className="font-mono font-semibold text-slate-warm-900">
+                {settlements.length}
+              </span>
+            </div>
+          </div>
         </div>
 
         {settlements.length === 0 ? (
-          <Card className="text-center py-12 animate-scale-in">
-            <div className="bg-teal-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Check className="w-10 h-10 text-teal-600" />
+          /* All settled state */
+          <div className="border border-slate-warm-200 rounded-xl p-12 text-center">
+            <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Check className="w-8 h-8 text-teal-600" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-warm-900 mb-2">
-              All Settled Up!
+            <h2 className="text-xl font-bold text-slate-warm-900 mb-2">
+              All settled
             </h2>
             <p className="text-slate-warm-600 mb-6">
-              Everyone's balanced. No payments needed.
+              Everyone's even. No payments needed.
             </p>
             <Button
               variant="secondary"
               onClick={() => navigate(`/group/${groupId}`)}
             >
-              Back to Group
+              Back to group
             </Button>
-          </Card>
+          </div>
         ) : (
           <>
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-display font-bold text-slate-warm-900">
-                  Who Pays Whom
-                </h2>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={copied ? Check : Copy}
-                  onClick={handleCopySummary}
-                >
-                  {copied ? "Copied!" : "Copy Summary"}
-                </Button>
-              </div>
-
-              <p className="text-slate-warm-600 mb-6">
-                To settle all expenses, complete these {settlements.length}{" "}
-                transaction{settlements.length !== 1 ? "s" : ""}:
+            {/* Payment instructions */}
+            <div className="mb-8">
+              <h2 className="text-lg font-semibold text-slate-warm-900 mb-4">
+                Required payments
+              </h2>
+              <p className="text-sm text-slate-warm-600 mb-6">
+                Complete these {settlements.length} payment
+                {settlements.length !== 1 ? "s" : ""} to settle all expenses.
               </p>
-            </div>
 
-            <div className="space-y-4 mb-8">
-              {settlements.map((settlement, index) => {
-                const fromMember = group.members.find(
-                  (m) => m.id === settlement.from
-                );
-                const toMember = group.members.find(
-                  (m) => m.id === settlement.to
-                );
+              <div className="space-y-3">
+                {settlements.map((settlement, index) => {
+                  const fromMember = group.members.find(
+                    (m) => m.id === settlement.from
+                  );
+                  const toMember = group.members.find(
+                    (m) => m.id === settlement.to
+                  );
 
-                return (
-                  <Card key={index} className="animate-slide-up">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div
-                          className={`w-14 h-14 ${fromMember?.avatar} rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0`}
-                        >
-                          {settlement.fromName.charAt(0).toUpperCase()}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-slate-warm-900 mb-1">
-                            {settlement.fromName}
-                          </p>
-                          <p className="text-sm text-slate-warm-600">
-                            needs to pay
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4">
-                        <div className="text-center px-6 py-3 bg-coral-50 rounded-xl border-2 border-coral-200">
-                          <div className="text-2xl font-bold font-display text-coral-600">
-                            {formatCurrency(settlement.amount)}
+                  return (
+                    <div
+                      key={index}
+                      className="border border-slate-warm-200 rounded-lg p-4 hover:border-coral-300 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        {/* From */}
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <div
+                            className={`w-10 h-10 ${fromMember?.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0`}
+                          >
+                            {settlement.fromName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-warm-900 truncate">
+                              {settlement.fromName}
+                            </p>
+                            <p className="text-xs text-slate-warm-500">Pays</p>
                           </div>
                         </div>
 
-                        <ArrowRight className="w-6 h-6 text-slate-warm-400 flex-shrink-0" />
-                      </div>
-
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className="flex-1 min-w-0 text-right">
-                          <p className="font-semibold text-slate-warm-900 mb-1">
-                            {settlement.toName}
-                          </p>
-                          <p className="text-sm text-slate-warm-600">
-                            will receive
-                          </p>
+                        {/* Amount */}
+                        <div className="flex items-center gap-3">
+                          <div className="px-4 py-2 bg-coral-50 border border-coral-200 rounded-lg">
+                            <div className="font-mono font-bold text-lg text-coral-600">
+                              {formatCurrency(settlement.amount)}
+                            </div>
+                          </div>
+                          <ArrowRight className="w-5 h-5 text-slate-warm-400" />
                         </div>
 
-                        <div
-                          className={`w-14 h-14 ${toMember?.avatar} rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0`}
-                        >
-                          {settlement.toName.charAt(0).toUpperCase()}
+                        {/* To */}
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <div className="min-w-0 text-right">
+                            <p className="font-semibold text-slate-warm-900 truncate">
+                              {settlement.toName}
+                            </p>
+                            <p className="text-xs text-slate-warm-500">
+                              Receives
+                            </p>
+                          </div>
+                          <div
+                            className={`w-10 h-10 ${toMember?.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0`}
+                          >
+                            {settlement.toName.charAt(0).toUpperCase()}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </Card>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
 
-            <Card className="bg-gradient-to-br from-teal-50 to-cream-50 border-teal-200 animate-slide-up">
-              <div className="flex items-start gap-4">
-                <div className="bg-teal-100 p-3 rounded-xl">
-                  <Share2 className="w-6 h-6 text-teal-600" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-slate-warm-900 mb-2">
-                    Share this summary
-                  </h3>
-                  <p className="text-sm text-slate-warm-700 mb-4">
-                    Copy and share the payment details with your group via text
-                    or messaging app.
+            {/* Info box */}
+            <div className="bg-slate-warm-50 border border-slate-warm-200 rounded-lg p-4 mb-8">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-slate-warm-500 flex-shrink-0 mt-0.5" />
+                <div className="text-sm text-slate-warm-700">
+                  <p className="mb-2">
+                    These are the minimum transactions needed to balance
+                    everyone out. The algorithm minimizes the number of
+                    payments.
                   </p>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon={copied ? Check : Copy}
-                    onClick={handleCopySummary}
-                  >
-                    {copied ? "Copied to Clipboard!" : "Copy Summary"}
-                  </Button>
+                  <p className="text-xs text-slate-warm-600">
+                    Send payments via Venmo, Cash App, or however your group
+                    prefers.
+                  </p>
                 </div>
               </div>
-            </Card>
+            </div>
           </>
         )}
 
-        <div className="mt-8">
-          <h2 className="text-2xl font-display font-bold text-slate-warm-900 mb-4">
-            Individual Balances
+        {/* Individual balances */}
+        <div className="mt-12 pt-8 border-t border-slate-warm-200">
+          <h2 className="text-lg font-semibold text-slate-warm-900 mb-4">
+            Individual balances
           </h2>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            {group.members.map((member, index) => {
+          <div className="grid sm:grid-cols-2 gap-3">
+            {group.members.map((member) => {
               const balance = balances[member.id] || 0;
               const isOwed = balance > 0;
               const owes = balance < 0;
               const isSettled = Math.abs(balance) < 0.01;
 
               return (
-                <Card key={member.id} className="animate-slide-up">
+                <div
+                  key={member.id}
+                  className="border border-slate-warm-200 rounded-lg p-4"
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-12 h-12 ${member.avatar} rounded-full flex items-center justify-center text-white font-bold`}
+                        className={`w-10 h-10 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm`}
                       >
                         {member.name.charAt(0).toUpperCase()}
                       </div>
@@ -259,22 +263,18 @@ const Settlement = () => {
                         <p className="font-semibold text-slate-warm-900">
                           {member.name}
                         </p>
-                        {isSettled ? (
-                          <span className="badge badge-settled mt-1">
-                            Settled
-                          </span>
-                        ) : isOwed ? (
-                          <span className="badge badge-paid mt-1">
-                            Gets back
-                          </span>
-                        ) : (
-                          <span className="badge badge-owes mt-1">Owes</span>
-                        )}
+                        <p className="text-xs text-slate-warm-500">
+                          {isSettled
+                            ? "Settled"
+                            : isOwed
+                            ? "Gets back"
+                            : "Owes"}
+                        </p>
                       </div>
                     </div>
 
                     <div
-                      className={`text-right font-mono font-bold text-xl ${
+                      className={`font-mono font-bold text-lg ${
                         isSettled
                           ? "text-slate-warm-400"
                           : isOwed
@@ -283,7 +283,7 @@ const Settlement = () => {
                       }`}
                     >
                       {isSettled ? (
-                        "—"
+                        <span className="text-slate-warm-300">$0.00</span>
                       ) : (
                         <>
                           {isOwed ? "+" : "−"}
@@ -292,7 +292,7 @@ const Settlement = () => {
                       )}
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>

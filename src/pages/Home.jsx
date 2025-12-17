@@ -1,259 +1,356 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Wallet,
-  Users,
-  Receipt,
-  TrendingUp,
-  Sparkles,
-  Shield,
-  Zap,
+  ArrowRight,
+  Check,
+  MessageCircle,
+  Calculator,
+  Link2,
+  Clock,
+  Code,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
-import Card from "../components/Card";
 
 const Home = () => {
   const navigate = useNavigate();
-
-  const features = [
-    {
-      icon: Zap,
-      title: "Instant Setup",
-      description: "Create a group in 30 seconds. No sign-up required.",
-      color: "text-yellow-600",
-      bg: "bg-yellow-50",
-    },
-    {
-      icon: Users,
-      title: "Share & Collaborate",
-      description: "Everyone sees the same view. No more confusion.",
-      color: "text-teal-600",
-      bg: "bg-teal-50",
-    },
-    {
-      icon: Receipt,
-      title: "Smart Calculations",
-      description: "We handle the math. You enjoy the moment.",
-      color: "text-coral-600",
-      bg: "bg-coral-50",
-    },
-  ];
-
-  const stats = [
-    { value: "50K+", label: "Groups Created" },
-    { value: "$2.5M+", label: "Split Fairly" },
-    { value: "98%", label: "Happy Users" },
-  ];
-
-  const useCases = [
-    {
-      emoji: "🏠",
-      title: "Roommates",
-      description:
-        "Split rent, utilities, and groceries without the awkward conversations.",
-    },
-    {
-      emoji: "✈️",
-      title: "Travel Groups",
-      description: "Hotels, flights, dinners — settle up after the adventure.",
-    },
-    {
-      emoji: "🎉",
-      title: "Events",
-      description: "Birthdays, weddings, bachelor parties. Keep it simple.",
-    },
-    {
-      emoji: "💼",
-      title: "Work Teams",
-      description:
-        "Team lunches and office supplies without the spreadsheet headaches.",
-    },
-  ];
+  const [hoveredStep, setHoveredStep] = useState(null);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-white">
       <Navbar />
 
       <main>
-        <section className="relative overflow-hidden gradient-bg">
-          <div className="absolute inset-0 opacity-20">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-coral-300 rounded-full blur-3xl animate-pulse"></div>
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-teal-300 rounded-full blur-3xl animate-pulse animation-delay-300"></div>
-          </div>
+        {/* Hero Section - Authentic Problem Statement */}
+        <section className="relative pt-10 pb-24 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
+            {/* Real scenario */}
+            <div className="mb-8">
+              <div className="inline-flex items-center gap-2 text-sm text-slate-warm-600 mb-6">
+                <MessageCircle className="w-4 h-4" />
+                <span>You know this feeling</span>
+              </div>
+            </div>
 
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24">
-            <div className="text-center max-w-4xl mx-auto">
-              <div className="inline-flex items-center px-4 py-2 bg-white/60 backdrop-blur-sm rounded-full text-sm font-medium text-coral-700 mb-6 border border-coral-200 animate-slide-down">
-                <Sparkles className="w-4 h-4 mr-2" />
-                No login. No fees. Just fairness.
+            <div className="space-y-4 mb-12">
+              <div className="bg-slate-warm-50 border-l-4 border-slate-warm-300 p-6 rounded-r-lg">
+                <p className="text-lg text-slate-warm-700 italic">
+                  "Hey, so dinner was $127.43, you had the burger and two beers,
+                  I had the salad... wait, did we split the appetizer? And who
+                  paid for the Uber back?"
+                </p>
               </div>
 
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-display font-bold text-slate-warm-900 mb-6 leading-tight animate-slide-up">
-                Stop doing
+              <div className="flex items-start gap-4 pl-6">
+                <div className="flex-shrink-0 w-1 h-12 bg-gradient-to-b from-slate-warm-300 to-transparent"></div>
+                <p className="text-lg text-slate-warm-600 pt-2">
+                  Three days later, you're still not sure who owes what.
+                </p>
+              </div>
+            </div>
+
+            {/* Solution - Direct and Honest */}
+            <div className="mb-12">
+              <h1 className="text-5xl sm:text-6xl font-display font-bold text-slate-warm-900 mb-6 leading-tight">
+                Track who paid for what.
                 <br />
-                <span className="gradient-text">mental math</span>
-                <br />
-                after every meal
+                <span className="text-coral-600">See who owes whom.</span>
               </h1>
 
-              <p className="text-xl sm:text-2xl text-slate-warm-600 mb-10 max-w-2xl mx-auto animate-slide-up">
-                Split expenses instantly with friends, roommates, or travel
-                buddies. No awkward money conversations. Ever.
+              <p className="text-xl text-slate-warm-600 mb-8 max-w-2xl leading-relaxed">
+                No spreadsheets. No mental gymnastics. No awkward "hey, remember
+                that thing from two weeks ago?" texts. Just straightforward
+                expense tracking.
               </p>
+            </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-slide-up">
-                <Button
-                  size="lg"
-                  onClick={() => navigate("/create")}
-                  icon={Wallet}
-                >
-                  Create Your First Group
-                </Button>
+            {/* Single CTA */}
+            <div className="flex items-center gap-6">
+              <Button
+                size="lg"
+                onClick={() => navigate("/create")}
+                className="shadow-lg hover:shadow-xl"
+              >
+                <span>Start a group</span>
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
 
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => {
-                    document
-                      .getElementById("how-it-works")
-                      .scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  See How It Works
-                </Button>
+              <div className="text-sm text-slate-warm-500">
+                No account needed
               </div>
+            </div>
 
-              <div className="flex items-center justify-center gap-8 mt-12 text-sm text-slate-warm-600 animate-slide-up">
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-teal-600" />
-                  <span>Privacy First</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-yellow-600" />
-                  <span>Instant Setup</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-coral-600" />
-                  <span>Unlimited Groups</span>
-                </div>
+            {/* Minimalist feature indicators */}
+            <div className="flex items-center gap-8 mt-16 pt-8 border-t border-slate-warm-200">
+              <div className="flex items-center gap-2 text-sm text-slate-warm-600">
+                <Clock className="w-4 h-4" />
+                <span>Setup in 60 seconds</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-warm-600">
+                <Link2 className="w-4 h-4" />
+                <span>Share with a link</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-warm-600">
+                <Calculator className="w-4 h-4" />
+                <span>Math included</span>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="py-16 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              {stats.map((stat, index) => (
-                <div key={index} className="animate-slide-up">
-                  <div className="text-4xl font-bold font-display gradient-text mb-2">
-                    {stat.value}
-                  </div>
-                  <div className="text-slate-warm-600">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="py-20 bg-cream-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl sm:text-5xl font-display font-bold text-slate-warm-900 mb-4">
-                How it works
+        {/* How It Works - Technical and Clear */}
+        <section className="py-20 px-4 sm:px-6 lg:px-8 bg-slate-warm-50">
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-16">
+              <h2 className="text-3xl font-display font-bold text-slate-warm-900 mb-3">
+                How this works
               </h2>
-              <p className="text-xl text-slate-warm-600 max-w-2xl mx-auto">
-                Three simple steps to fair expense splitting
+              <p className="text-lg text-slate-warm-600">
+                Three steps. No account required.
               </p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
-              {features.map((feature, index) => (
-                <Card
-                  key={index}
-                  hover
-                  className="text-center animate-slide-up"
+              {/* Step 1 */}
+              <div
+                className="relative group"
+                onMouseEnter={() => setHoveredStep(1)}
+                onMouseLeave={() => setHoveredStep(null)}
+              >
+                <div
+                  className={`absolute -left-4 top-0 text-8xl font-display font-bold transition-colors ${
+                    hoveredStep === 1 ? "text-coral-200" : "text-slate-warm-100"
+                  }`}
                 >
-                  <div
-                    className={`w-16 h-16 ${feature.bg} rounded-2xl flex items-center justify-center mx-auto mb-6`}
-                  >
-                    <feature.icon className={`w-8 h-8 ${feature.color}`} />
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-warm-900 mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-slate-warm-600">{feature.description}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl sm:text-5xl font-display font-bold text-slate-warm-900 mb-4">
-                Perfect for every occasion
-              </h2>
-              <p className="text-xl text-slate-warm-600 max-w-2xl mx-auto">
-                From daily life to special events
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {useCases.map((useCase, index) => (
-                <Card key={index} hover className="animate-slide-up">
-                  <div className="text-4xl mb-4">{useCase.emoji}</div>
-                  <h3 className="text-lg font-bold text-slate-warm-900 mb-2">
-                    {useCase.title}
-                  </h3>
-                  <p className="text-sm text-slate-warm-600">
-                    {useCase.description}
-                  </p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 gradient-bg">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="text-4xl sm:text-5xl font-display font-bold text-slate-warm-900 mb-6">
-              Ready to split the right way?
-            </h2>
-            <p className="text-xl text-slate-warm-600 mb-10">
-              Create your first group in seconds. No credit card. No signup.
-            </p>
-            <Button
-              size="lg"
-              onClick={() => navigate("/create")}
-              icon={TrendingUp}
-            >
-              Get Started Free
-            </Button>
-          </div>
-        </section>
-
-        <footer className="bg-slate-warm-900 text-slate-warm-300 py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-              <div className="flex items-center space-x-3">
-                <div className="bg-gradient-to-br from-coral-400 to-coral-600 p-2 rounded-xl">
-                  <Wallet className="w-5 h-5 text-white" />
+                  1
                 </div>
-                <span className="text-xl font-bold font-display text-white">
-                  SplitEase
-                </span>
+                <div className="relative z-10 pt-8">
+                  <h3 className="text-xl font-bold text-slate-warm-900 mb-3">
+                    Create a group
+                  </h3>
+                  <p className="text-slate-warm-600 mb-4">
+                    Give it a name. Add people. That's it. You get a unique
+                    link.
+                  </p>
+                  <div className="bg-white border border-slate-warm-200 rounded-lg p-4 text-sm font-mono text-slate-warm-500">
+                    splitease.app/group/abc123
+                  </div>
+                </div>
               </div>
 
-              <div className="text-center md:text-left">
-                <p className="text-sm">
-                  Built with ❤️ for people who hate awkward money conversations
+              {/* Step 2 */}
+              <div
+                className="relative group"
+                onMouseEnter={() => setHoveredStep(2)}
+                onMouseLeave={() => setHoveredStep(null)}
+              >
+                <div
+                  className={`absolute -left-4 top-0 text-8xl font-display font-bold transition-colors ${
+                    hoveredStep === 2 ? "text-coral-200" : "text-slate-warm-100"
+                  }`}
+                >
+                  2
+                </div>
+                <div className="relative z-10 pt-8">
+                  <h3 className="text-xl font-bold text-slate-warm-900 mb-3">
+                    Add expenses
+                  </h3>
+                  <p className="text-slate-warm-600 mb-4">
+                    When someone pays for something, log it. Takes 10 seconds.
+                  </p>
+                  <div className="bg-white border border-slate-warm-200 rounded-lg p-4">
+                    <div className="text-sm font-medium text-slate-warm-900 mb-2">
+                      Dinner at Thai place
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-slate-warm-600">Alex paid</span>
+                      <span className="font-mono font-semibold text-slate-warm-900">
+                        $84.50
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 3 */}
+              <div
+                className="relative group"
+                onMouseEnter={() => setHoveredStep(3)}
+                onMouseLeave={() => setHoveredStep(null)}
+              >
+                <div
+                  className={`absolute -left-4 top-0 text-8xl font-display font-bold transition-colors ${
+                    hoveredStep === 3 ? "text-coral-200" : "text-slate-warm-100"
+                  }`}
+                >
+                  3
+                </div>
+                <div className="relative z-10 pt-8">
+                  <h3 className="text-xl font-bold text-slate-warm-900 mb-3">
+                    Settle up
+                  </h3>
+                  <p className="text-slate-warm-600 mb-4">
+                    See exactly who owes whom. Copy the summary. Send it. Done.
+                  </p>
+                  <div className="bg-white border border-slate-warm-200 rounded-lg p-4 space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-slate-warm-700">Sam → Alex</span>
+                      <span className="font-mono font-semibold text-teal-600">
+                        $28.17
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-slate-warm-700">Jordan → Alex</span>
+                      <span className="font-mono font-semibold text-teal-600">
+                        $28.17
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Real Use Cases - Conversational */}
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-5xl mx-auto">
+            <div className="mb-12">
+              <h2 className="text-3xl font-display font-bold text-slate-warm-900 mb-3">
+                When you'd actually use this
+              </h2>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="border border-slate-warm-200 rounded-xl p-6 hover:border-coral-300 transition-colors">
+                <h3 className="font-semibold text-slate-warm-900 mb-2">
+                  Living with roommates
+                </h3>
+                <p className="text-slate-warm-600 text-sm mb-3">
+                  Rent, utilities, that Costco run, the cleaning service. Track
+                  it all in one place instead of having five different Venmo
+                  threads.
                 </p>
-                <p className="text-xs mt-2 text-slate-warm-500">
-                  © 2024 SplitEase. No venture capital. No tracking. No BS.
+                <div className="text-xs text-slate-warm-500 font-mono">
+                  Tip: Create one group for the whole year
+                </div>
+              </div>
+
+              <div className="border border-slate-warm-200 rounded-xl p-6 hover:border-coral-300 transition-colors">
+                <h3 className="font-semibold text-slate-warm-900 mb-2">
+                  Group trips
+                </h3>
+                <p className="text-slate-warm-600 text-sm mb-3">
+                  Someone books the Airbnb. Someone else gets groceries. Third
+                  person pays for gas. Figure out the math after you get back.
                 </p>
+                <div className="text-xs text-slate-warm-500 font-mono">
+                  Tip: Share the link in your group chat
+                </div>
+              </div>
+
+              <div className="border border-slate-warm-200 rounded-xl p-6 hover:border-coral-300 transition-colors">
+                <h3 className="font-semibold text-slate-warm-900 mb-2">
+                  Regular dinners with friends
+                </h3>
+                <p className="text-slate-warm-600 text-sm mb-3">
+                  That friend group that always splits the bill? Stop doing
+                  percentage calculations in your head while the waiter waits.
+                </p>
+                <div className="text-xs text-slate-warm-500 font-mono">
+                  Tip: Add it right when you pay
+                </div>
+              </div>
+
+              <div className="border border-slate-warm-200 rounded-xl p-6 hover:border-coral-300 transition-colors">
+                <h3 className="font-semibold text-slate-warm-900 mb-2">
+                  Project teams
+                </h3>
+                <p className="text-slate-warm-600 text-sm mb-3">
+                  Coffee runs, lunch meetings, that whiteboard you bought on
+                  Amazon. Keep track without bothering accounting.
+                </p>
+                <div className="text-xs text-slate-warm-500 font-mono">
+                  Tip: Pin the link in Slack
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Technical Notes - Engineering Transparency */}
+        <section className="py-20 px-4 sm:px-6 lg:px-8 bg-slate-warm-900 text-white">
+          <div className="max-w-4xl mx-auto">
+            <div className="flex items-start gap-4 mb-8">
+              <Code className="w-6 h-6 text-coral-400 flex-shrink-0 mt-1" />
+              <div>
+                <h2 className="text-2xl font-display font-bold mb-3">
+                  Technical notes
+                </h2>
+                <p className="text-slate-warm-300 leading-relaxed">
+                  This is a client-side app. Your data lives in your browser's
+                  localStorage. No servers, no database, no tracking. The link
+                  you share just has a group ID—everyone who visits it sees the
+                  same view because they're all reading from the same
+                  localStorage key.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6 mt-12">
+              <div>
+                <h3 className="text-sm font-semibold text-coral-400 mb-2">
+                  Privacy
+                </h3>
+                <p className="text-sm text-slate-warm-400">
+                  No login means no email collection. No analytics scripts. Just
+                  you and your browser.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-coral-400 mb-2">
+                  Speed
+                </h3>
+                <p className="text-sm text-slate-warm-400">
+                  Everything happens instantly because there's no server
+                  round-trip. It's just JavaScript doing math.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-coral-400 mb-2">
+                  Limitations
+                </h3>
+                <p className="text-sm text-slate-warm-400">
+                  Clear your browser data and your groups are gone. Different
+                  devices can't sync. That's the trade-off.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Simple Footer */}
+        <footer className="py-12 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-warm-200">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div>
+                <div className="text-xl font-bold font-display text-slate-warm-900 mb-2">
+                  SplitEase
+                </div>
+                <p className="text-sm text-slate-warm-600">
+                  Built by someone tired of awkward money conversations
+                </p>
+              </div>
+
+              <div className="flex items-center gap-6 text-sm text-slate-warm-600">
+                <a
+                  href="https://github.com"
+                  className="hover:text-slate-warm-900 transition-colors"
+                >
+                  View source
+                </a>
+                <span className="text-slate-warm-300">·</span>
+                <span>No cookies, no tracking</span>
               </div>
             </div>
           </div>
