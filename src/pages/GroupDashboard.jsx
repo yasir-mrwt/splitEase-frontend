@@ -7,6 +7,7 @@ import {
   Trash2,
   ArrowRight,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
@@ -19,13 +20,15 @@ import { useClipboard } from "../hooks/useClipboard";
 const GroupDashboard = () => {
   const { groupId } = useParams();
   const navigate = useNavigate();
-  const { getGroup, addExpense, deleteExpense, setCurrentGroup } = useGroup();
+  const { getGroup, addExpense, deleteExpense, setCurrentGroup, loading } =
+    useGroup();
   const { copied, copyToClipboard } = useClipboard();
 
   const [group, setGroup] = useState(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [expenseForm, setExpenseForm] = useState({
     description: "",
@@ -34,59 +37,91 @@ const GroupDashboard = () => {
     splitBetween: [],
   });
 
+  // Load group data on mount and when groupId changes
   useEffect(() => {
-    const loadedGroup = getGroup(groupId);
-    if (loadedGroup) {
-      setGroup(loadedGroup);
-      setCurrentGroup(loadedGroup);
-      setExpenseForm((prev) => ({
-        ...prev,
-        paidBy: loadedGroup.members[0]?.id || "",
-        splitBetween: loadedGroup.members.map((m) => m.id),
-      }));
-    } else {
-      navigate("/");
-    }
-  }, [groupId, getGroup, navigate, setCurrentGroup]);
+    const loadGroup = async () => {
+      try {
+        const loadedGroup = await getGroup(groupId);
+        if (loadedGroup) {
+          setGroup(loadedGroup);
+          setCurrentGroup(loadedGroup);
 
-  const handleAddExpense = () => {
+          // Initialize form with first member - handle both id and _id
+          if (loadedGroup.members && loadedGroup.members.length > 0) {
+            const memberIds = loadedGroup.members.map((m) => m.id || m._id);
+            setExpenseForm((prev) => ({
+              ...prev,
+              paidBy: memberIds[0],
+              splitBetween: memberIds,
+            }));
+          }
+        } else {
+          navigate("/");
+        }
+      } catch (error) {
+        console.error("Error loading group:", error);
+        navigate("/");
+      }
+    };
+
+    loadGroup();
+  }, [groupId]);
+
+  const handleAddExpense = async () => {
     if (
       !expenseForm.description.trim() ||
       !expenseForm.amount ||
-      !expenseForm.paidBy
+      !expenseForm.paidBy ||
+      expenseForm.splitBetween.length === 0
     ) {
       return;
     }
 
-    const expense = {
-      description: expenseForm.description,
-      amount: parseFloat(expenseForm.amount),
-      paidBy: expenseForm.paidBy,
-      splitBetween: expenseForm.splitBetween,
-    };
+    setIsSubmitting(true);
 
-    addExpense(groupId, expense);
+    try {
+      const expense = {
+        description: expenseForm.description.trim(),
+        amount: parseFloat(expenseForm.amount),
+        paidBy: expenseForm.paidBy,
+        splitBetween: expenseForm.splitBetween,
+      };
 
-    const updatedGroup = getGroup(groupId);
-    setGroup(updatedGroup);
+      const updatedGroup = await addExpense(groupId, expense);
+      setGroup(updatedGroup);
 
-    setExpenseForm({
-      description: "",
-      amount: "",
-      paidBy: group.members[0]?.id || "",
-      splitBetween: group.members.map((m) => m.id),
-    });
+      // Reset form
+      setExpenseForm({
+        description: "",
+        amount: "",
+        paidBy: group.members[0]?.id || group.members[0]?._id || "",
+        splitBetween: group.members.map((m) => m.id || m._id),
+      });
 
-    setShowAddExpense(false);
+      setShowAddExpense(false);
+    } catch (error) {
+      console.error("Error adding expense:", error);
+      alert("Failed to add expense. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDeleteExpense = () => {
-    if (expenseToDelete) {
-      deleteExpense(groupId, expenseToDelete);
-      const updatedGroup = getGroup(groupId);
+  const handleDeleteExpense = async () => {
+    if (!expenseToDelete) return;
+
+    setIsSubmitting(true);
+
+    try {
+      const updatedGroup = await deleteExpense(groupId, expenseToDelete);
       setGroup(updatedGroup);
       setShowDeleteConfirm(false);
       setExpenseToDelete(null);
+    } catch (error) {
+      console.error("Error deleting expense:", error);
+      alert("Failed to delete expense. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -132,19 +167,19 @@ const GroupDashboard = () => {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  if (!group) {
+  if (loading || !group) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-coral-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <Loader2 className="w-12 h-12 text-coral-500 animate-spin mx-auto mb-4" />
           <p className="text-slate-warm-600">Loading group...</p>
         </div>
       </div>
     );
   }
 
-  const balances = calculateBalances(group.expenses, group.members);
-  const totalExpenses = group.expenses.reduce(
+  const balances = calculateBalances(group.expenses || [], group.members || []);
+  const totalExpenses = (group.expenses || []).reduce(
     (sum, exp) => sum + exp.amount,
     0
   );
@@ -162,9 +197,9 @@ const GroupDashboard = () => {
                 {group.name}
               </h1>
               <div className="flex items-center gap-4 text-sm text-slate-warm-600">
-                <span>{group.members.length} members</span>
+                <span>{group.members?.length || 0} members</span>
                 <span className="w-1 h-1 rounded-full bg-slate-warm-300"></span>
-                <span>{group.expenses.length} expenses</span>
+                <span>{group.expenses?.length || 0} expenses</span>
                 <span className="w-1 h-1 rounded-full bg-slate-warm-300"></span>
                 <span className="font-mono">
                   {formatCurrency(totalExpenses)}
@@ -193,7 +228,7 @@ const GroupDashboard = () => {
           </div>
 
           {/* Settlement banner */}
-          {group.expenses.length > 0 && (
+          {group.expenses && group.expenses.length > 0 && (
             <button
               onClick={() => navigate(`/group/${groupId}/settlement`)}
               className="w-full border border-coral-200 bg-coral-50 hover:bg-coral-100 rounded-lg p-4 text-left transition-colors group"
@@ -220,7 +255,7 @@ const GroupDashboard = () => {
               Expenses
             </h2>
 
-            {group.expenses.length === 0 ? (
+            {!group.expenses || group.expenses.length === 0 ? (
               <div className="border border-dashed border-slate-warm-300 rounded-lg p-12 text-center">
                 <p className="text-slate-warm-600 mb-4">No expenses yet</p>
                 <Button
@@ -234,15 +269,17 @@ const GroupDashboard = () => {
             ) : (
               <div className="space-y-2">
                 {[...group.expenses].reverse().map((expense) => {
+                  const paidByMemberId =
+                    expense.paidBy.id || expense.paidBy._id || expense.paidBy;
                   const paidByMember = group.members.find(
-                    (m) => m.id === expense.paidBy
+                    (m) => (m.id || m._id) === paidByMemberId
                   );
                   const splitAmount =
                     expense.amount / expense.splitBetween.length;
 
                   return (
                     <div
-                      key={expense.id}
+                      key={expense.id || expense._id}
                       className="border border-slate-warm-200 rounded-lg p-4 hover:border-coral-300 transition-colors group"
                     >
                       <div className="flex items-start justify-between gap-4">
@@ -280,7 +317,9 @@ const GroupDashboard = () => {
                           </div>
 
                           <button
-                            onClick={() => confirmDelete(expense.id)}
+                            onClick={() =>
+                              confirmDelete(expense.id || expense._id)
+                            }
                             className="opacity-0 group-hover:opacity-100 text-slate-warm-400 hover:text-red-600 p-2 rounded-lg transition-all"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -301,52 +340,54 @@ const GroupDashboard = () => {
             </h2>
 
             <div className="space-y-2">
-              {group.members.map((member) => {
-                const balance = balances[member.id] || 0;
-                const isOwed = balance > 0;
-                const owes = balance < 0;
-                const isSettled = Math.abs(balance) < 0.01;
+              {group.members &&
+                group.members.map((member) => {
+                  const memberId = member.id || member._id;
+                  const balance = balances[memberId] || 0;
+                  const isOwed = balance > 0;
+                  const owes = balance < 0;
+                  const isSettled = Math.abs(balance) < 0.01;
 
-                return (
-                  <div
-                    key={member.id}
-                    className="border border-slate-warm-200 rounded-lg p-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-10 h-10 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold`}
-                        >
-                          {member.name.charAt(0).toUpperCase()}
+                  return (
+                    <div
+                      key={memberId}
+                      className="border border-slate-warm-200 rounded-lg p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-10 h-10 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold`}
+                          >
+                            {member.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-slate-warm-900">
+                              {member.name}
+                            </p>
+                            <p className="text-xs text-slate-warm-500">
+                              {isSettled
+                                ? "Settled"
+                                : isOwed
+                                ? "Gets back"
+                                : "Owes"}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-semibold text-slate-warm-900">
-                            {member.name}
-                          </p>
-                          <p className="text-xs text-slate-warm-500">
-                            {isSettled
-                              ? "Settled"
-                              : isOwed
-                              ? "Gets back"
-                              : "Owes"}
-                          </p>
-                        </div>
+
+                        {Math.abs(balance) >= 0.01 && (
+                          <div
+                            className={`font-mono font-bold text-sm ${
+                              isOwed ? "text-teal-600" : "text-coral-600"
+                            }`}
+                          >
+                            {isOwed ? "+" : "−"}
+                            {formatCurrency(Math.abs(balance))}
+                          </div>
+                        )}
                       </div>
-
-                      {Math.abs(balance) >= 0.01 && (
-                        <div
-                          className={`font-mono font-bold text-sm ${
-                            isOwed ? "text-teal-600" : "text-coral-600"
-                          }`}
-                        >
-                          {isOwed ? "+" : "−"}
-                          {formatCurrency(Math.abs(balance))}
-                        </div>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         </div>
@@ -395,11 +436,15 @@ const GroupDashboard = () => {
               className="input-field"
               required
             >
-              {group.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
+              {group.members &&
+                group.members.map((member) => {
+                  const memberId = member.id || member._id;
+                  return (
+                    <option key={memberId} value={memberId}>
+                      {member.name}
+                    </option>
+                  );
+                })}
             </select>
           </div>
 
@@ -408,27 +453,31 @@ const GroupDashboard = () => {
               Split between
             </label>
             <div className="space-y-2">
-              {group.members.map((member) => (
-                <label
-                  key={member.id}
-                  className="flex items-center gap-3 p-3 border border-slate-warm-200 rounded-lg hover:border-coral-300 cursor-pointer transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={expenseForm.splitBetween.includes(member.id)}
-                    onChange={() => toggleMember(member.id)}
-                    className="w-4 h-4 text-coral-500 rounded focus:ring-coral-400"
-                  />
-                  <div
-                    className={`w-8 h-8 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm`}
-                  >
-                    {member.name.charAt(0).toUpperCase()}
-                  </div>
-                  <span className="font-medium text-slate-warm-900">
-                    {member.name}
-                  </span>
-                </label>
-              ))}
+              {group.members &&
+                group.members.map((member) => {
+                  const memberId = member.id || member._id;
+                  return (
+                    <label
+                      key={memberId}
+                      className="flex items-center gap-3 p-3 border border-slate-warm-200 rounded-lg hover:border-coral-300 cursor-pointer transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={expenseForm.splitBetween.includes(memberId)}
+                        onChange={() => toggleMember(memberId)}
+                        className="w-4 h-4 text-coral-500 rounded focus:ring-coral-400"
+                      />
+                      <div
+                        className={`w-8 h-8 ${member.avatar} rounded-full flex items-center justify-center text-white font-semibold text-sm`}
+                      >
+                        {member.name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-medium text-slate-warm-900">
+                        {member.name}
+                      </span>
+                    </label>
+                  );
+                })}
             </div>
           </div>
 
@@ -437,6 +486,7 @@ const GroupDashboard = () => {
               variant="secondary"
               onClick={() => setShowAddExpense(false)}
               fullWidth
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
@@ -446,10 +496,18 @@ const GroupDashboard = () => {
               disabled={
                 !expenseForm.description.trim() ||
                 !expenseForm.amount ||
-                expenseForm.splitBetween.length === 0
+                expenseForm.splitBetween.length === 0 ||
+                isSubmitting
               }
             >
-              Add expense
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Adding...
+                </>
+              ) : (
+                "Add expense"
+              )}
             </Button>
           </div>
         </div>
@@ -475,11 +533,24 @@ const GroupDashboard = () => {
               variant="secondary"
               onClick={() => setShowDeleteConfirm(false)}
               fullWidth
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button variant="danger" onClick={handleDeleteExpense} fullWidth>
-              Delete
+            <Button
+              variant="danger"
+              onClick={handleDeleteExpense}
+              fullWidth
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete"
+              )}
             </Button>
           </div>
         </div>

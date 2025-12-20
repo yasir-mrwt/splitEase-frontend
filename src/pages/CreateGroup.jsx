@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, X, ArrowRight, Check } from "lucide-react";
+import { Plus, X, ArrowRight, Check, Loader2 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
 import Input from "../components/Input";
@@ -8,12 +8,13 @@ import { useGroup } from "../context/GroupContext";
 
 const CreateGroup = () => {
   const navigate = useNavigate();
-  const { createGroup } = useGroup();
+  const { createGroup, loading } = useGroup();
 
   const [step, setStep] = useState(1);
   const [groupName, setGroupName] = useState("");
   const [members, setMembers] = useState([""]);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const addMember = () => {
     if (members.length < 10) {
@@ -83,11 +84,26 @@ const CreateGroup = () => {
     }
   };
 
-  const handleCreateGroup = () => {
-    if (validateStep2()) {
+  const handleCreateGroup = async () => {
+    if (!validateStep2()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
       const validMembers = members.filter((m) => m.trim());
-      const newGroup = createGroup(groupName, validMembers);
+      const newGroup = await createGroup(groupName, validMembers);
+
+      // Navigate to the group dashboard using the MongoDB ID
       navigate(`/group/${newGroup.id}`);
+    } catch (error) {
+      console.error("Error creating group:", error);
+      setErrors({
+        submit: error.message || "Failed to create group. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -195,6 +211,12 @@ const CreateGroup = () => {
                 <p className="text-sm text-red-600 mb-4">{errors.members}</p>
               )}
 
+              {errors.submit && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-sm text-red-600">{errors.submit}</p>
+                </div>
+              )}
+
               {members.length < 10 && (
                 <button
                   onClick={addMember}
@@ -214,13 +236,28 @@ const CreateGroup = () => {
                   variant="secondary"
                   onClick={() => setStep(1)}
                   fullWidth
+                  disabled={isSubmitting}
                 >
                   Back
                 </Button>
 
-                <Button fullWidth size="lg" onClick={handleCreateGroup}>
-                  <span>Create group</span>
-                  <Check className="w-5 h-5 ml-2" />
+                <Button
+                  fullWidth
+                  size="lg"
+                  onClick={handleCreateGroup}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <span>Create group</span>
+                      <Check className="w-5 h-5 ml-2" />
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

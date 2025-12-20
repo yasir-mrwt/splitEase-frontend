@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState } from "react";
+import * as api from "../services/api";
 
 const GroupContext = createContext();
 
@@ -11,126 +12,197 @@ export const useGroup = () => {
 };
 
 export const GroupProvider = ({ children }) => {
-  const [groups, setGroups] = useState(() => {
-    const saved = localStorage.getItem("splitease-groups");
-    return saved ? JSON.parse(saved) : [];
-  });
-
   const [currentGroup, setCurrentGroup] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    localStorage.setItem("splitease-groups", JSON.stringify(groups));
-  }, [groups]);
+  /**
+   * Create a new group
+   * @param {string} groupName - Name of the group
+   * @param {string[]} members - Array of member names
+   * @returns {Promise<Object>} Created group data
+   */
+  const createGroup = async (groupName, members) => {
+    setLoading(true);
+    setError(null);
 
-  const createGroup = (groupName, members) => {
-    const newGroup = {
-      id: Date.now().toString(),
-      name: groupName,
-      members: members.map((name, index) => ({
-        id: `member-${Date.now()}-${index}`,
-        name,
-        avatar: getRandomAvatar(),
-      })),
-      expenses: [],
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      const response = await api.createGroup({
+        name: groupName,
+        members: members,
+        currency: "USD",
+      });
 
-    setGroups([...groups, newGroup]);
-    setCurrentGroup(newGroup);
-    return newGroup;
+      const group = response.group;
+      setCurrentGroup(group);
+      return group;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getGroup = (groupId) => {
-    return groups.find((g) => g.id === groupId);
+  /**
+   * Get group by share ID (for URL-based access)
+   * @param {string} shareId - Group share ID from URL
+   * @returns {Promise<Object>} Group data
+   */
+  const getGroupByShareId = async (shareId) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await api.getGroupByShareId(shareId);
+      const group = response.group;
+      setCurrentGroup(group);
+      return group;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const addExpense = (groupId, expense) => {
-    setGroups(
-      groups.map((group) => {
-        if (group.id === groupId) {
-          const newExpense = {
-            id: `expense-${Date.now()}`,
-            ...expense,
-            createdAt: new Date().toISOString(),
-          };
+  /**
+   * Get group by MongoDB ID
+   * @param {string} groupId - Group MongoDB ID
+   * @returns {Promise<Object>} Group data
+   */
+  const getGroup = async (groupId) => {
+    setLoading(true);
+    setError(null);
 
-          const updatedGroup = {
-            ...group,
-            expenses: [...group.expenses, newExpense],
-          };
-
-          if (currentGroup?.id === groupId) {
-            setCurrentGroup(updatedGroup);
-          }
-
-          return updatedGroup;
-        }
-        return group;
-      })
-    );
+    try {
+      const response = await api.getGroupById(groupId);
+      const group = response.group;
+      setCurrentGroup(group);
+      return group;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const deleteExpense = (groupId, expenseId) => {
-    setGroups(
-      groups.map((group) => {
-        if (group.id === groupId) {
-          const updatedGroup = {
-            ...group,
-            expenses: group.expenses.filter((e) => e.id !== expenseId),
-          };
+  /**
+   * Add an expense to a group
+   * @param {string} groupId - Group ID
+   * @param {Object} expense - Expense data
+   * @returns {Promise<Object>} Updated group data
+   */
+  const addExpense = async (groupId, expense) => {
+    setLoading(true);
+    setError(null);
 
-          if (currentGroup?.id === groupId) {
-            setCurrentGroup(updatedGroup);
-          }
+    try {
+      // Create the expense
+      await api.createExpense({
+        ...expense,
+        groupId: groupId,
+      });
 
-          return updatedGroup;
-        }
-        return group;
-      })
-    );
+      // Refresh the group data to get updated expenses
+      const response = await api.getGroupById(groupId);
+      const updatedGroup = response.group;
+      setCurrentGroup(updatedGroup);
+      return updatedGroup;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const updateGroup = (groupId, updates) => {
-    setGroups(
-      groups.map((group) => {
-        if (group.id === groupId) {
-          const updatedGroup = { ...group, ...updates };
-          if (currentGroup?.id === groupId) {
-            setCurrentGroup(updatedGroup);
-          }
-          return updatedGroup;
-        }
-        return group;
-      })
-    );
+  /**
+   * Delete an expense
+   * @param {string} groupId - Group ID
+   * @param {string} expenseId - Expense ID to delete
+   * @returns {Promise<Object>} Updated group data
+   */
+  const deleteExpense = async (groupId, expenseId) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Delete the expense
+      await api.deleteExpense(expenseId);
+
+      // Refresh the group data
+      const response = await api.getGroupById(groupId);
+      const updatedGroup = response.group;
+      setCurrentGroup(updatedGroup);
+      return updatedGroup;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Update group details
+   * @param {string} groupId - Group ID
+   * @param {Object} updates - Updates to apply
+   * @returns {Promise<Object>} Updated group data
+   */
+  const updateGroup = async (groupId, updates) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await api.updateGroup(groupId, updates);
+      const updatedGroup = response.group;
+      setCurrentGroup(updatedGroup);
+      return updatedGroup;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Get settlement information
+   * @param {string} groupId - Group ID
+   * @returns {Promise<Object>} Settlement data
+   */
+  const getSettlement = async (groupId) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await api.getGroupSettlement(groupId);
+      return response;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const value = {
-    groups,
     currentGroup,
     setCurrentGroup,
+    loading,
+    error,
     createGroup,
     getGroup,
+    getGroupByShareId,
     addExpense,
     deleteExpense,
     updateGroup,
+    getSettlement,
   };
 
   return (
     <GroupContext.Provider value={value}>{children}</GroupContext.Provider>
   );
-};
-
-const getRandomAvatar = () => {
-  const colors = [
-    "bg-coral-400",
-    "bg-teal-400",
-    "bg-cream-400",
-    "bg-purple-400",
-    "bg-blue-400",
-    "bg-green-400",
-    "bg-yellow-400",
-    "bg-pink-400",
-  ];
-  return colors[Math.floor(Math.random() * colors.length)];
 };
