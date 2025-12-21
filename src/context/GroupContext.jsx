@@ -45,30 +45,8 @@ export const GroupProvider = ({ children }) => {
   };
 
   /**
-   * Get group by share ID (for URL-based access)
-   * @param {string} shareId - Group share ID from URL
-   * @returns {Promise<Object>} Group data
-   */
-  const getGroupByShareId = async (shareId) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await api.getGroupByShareId(shareId);
-      const group = response.group;
-      setCurrentGroup(group);
-      return group;
-    } catch (err) {
-      setError(err.message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  /**
-   * Get group by MongoDB ID
-   * @param {string} groupId - Group MongoDB ID
+   * Get group by ID (handles both shareId and MongoDB ID)
+   * @param {string} groupId - Group share ID or MongoDB ID
    * @returns {Promise<Object>} Group data
    */
   const getGroup = async (groupId) => {
@@ -76,7 +54,19 @@ export const GroupProvider = ({ children }) => {
     setError(null);
 
     try {
-      const response = await api.getGroupById(groupId);
+      let response;
+
+      // Check if it's a MongoDB ObjectId (24 hex characters) or shareId (8 characters)
+      const isMongoId = /^[0-9a-fA-F]{24}$/.test(groupId);
+
+      if (isMongoId) {
+        // It's a MongoDB ID, use the /id/ route
+        response = await api.getGroupById(groupId);
+      } else {
+        // It's a shareId, use the regular route
+        response = await api.getGroupByShareId(groupId);
+      }
+
       const group = response.group;
       setCurrentGroup(group);
       return group;
@@ -89,8 +79,17 @@ export const GroupProvider = ({ children }) => {
   };
 
   /**
+   * Get group by share ID (for URL-based access)
+   * @param {string} shareId - Group share ID from URL
+   * @returns {Promise<Object>} Group data
+   */
+  const getGroupByShareId = async (shareId) => {
+    return getGroup(shareId); // Use the unified getGroup function
+  };
+
+  /**
    * Add an expense to a group
-   * @param {string} groupId - Group ID
+   * @param {string} groupId - Group ID (MongoDB ID)
    * @param {Object} expense - Expense data
    * @returns {Promise<Object>} Updated group data
    */
@@ -105,7 +104,7 @@ export const GroupProvider = ({ children }) => {
         groupId: groupId,
       });
 
-      // Refresh the group data to get updated expenses
+      // Refresh the group data - always use MongoDB ID for this
       const response = await api.getGroupById(groupId);
       const updatedGroup = response.group;
       setCurrentGroup(updatedGroup);
@@ -120,7 +119,7 @@ export const GroupProvider = ({ children }) => {
 
   /**
    * Delete an expense
-   * @param {string} groupId - Group ID
+   * @param {string} groupId - Group ID (MongoDB ID)
    * @param {string} expenseId - Expense ID to delete
    * @returns {Promise<Object>} Updated group data
    */
@@ -132,7 +131,7 @@ export const GroupProvider = ({ children }) => {
       // Delete the expense
       await api.deleteExpense(expenseId);
 
-      // Refresh the group data
+      // Refresh the group data - always use MongoDB ID for this
       const response = await api.getGroupById(groupId);
       const updatedGroup = response.group;
       setCurrentGroup(updatedGroup);
@@ -170,7 +169,7 @@ export const GroupProvider = ({ children }) => {
 
   /**
    * Get settlement information
-   * @param {string} groupId - Group ID
+   * @param {string} groupId - Group ID (MongoDB ID)
    * @returns {Promise<Object>} Settlement data
    */
   const getSettlement = async (groupId) => {
@@ -178,6 +177,7 @@ export const GroupProvider = ({ children }) => {
     setError(null);
 
     try {
+      // Settlement always uses MongoDB ID
       const response = await api.getGroupSettlement(groupId);
       return response;
     } catch (err) {

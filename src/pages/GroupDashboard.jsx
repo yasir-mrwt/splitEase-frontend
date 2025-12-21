@@ -87,7 +87,9 @@ const GroupDashboard = () => {
         splitBetween: expenseForm.splitBetween,
       };
 
-      const updatedGroup = await addExpense(groupId, expense);
+      // Always use MongoDB ID for adding expenses
+      const mongoId = group.id;
+      const updatedGroup = await addExpense(mongoId, expense);
       setGroup(updatedGroup);
 
       // Reset form
@@ -113,7 +115,9 @@ const GroupDashboard = () => {
     setIsSubmitting(true);
 
     try {
-      const updatedGroup = await deleteExpense(groupId, expenseToDelete);
+      // Always use MongoDB ID for deleting expenses
+      const mongoId = group.id;
+      const updatedGroup = await deleteExpense(mongoId, expenseToDelete);
       setGroup(updatedGroup);
       setShowDeleteConfirm(false);
       setExpenseToDelete(null);
@@ -150,7 +154,10 @@ const GroupDashboard = () => {
   };
 
   const handleShareLink = () => {
-    const shareUrl = window.location.href;
+    // Create share URL using shareId if available, otherwise use MongoDB ID
+    const baseUrl = window.location.origin;
+    const shareIdentifier = group.shareId || group.id;
+    const shareUrl = `${baseUrl}/group/${shareIdentifier}`;
     copyToClipboard(shareUrl);
   };
 
@@ -183,6 +190,9 @@ const GroupDashboard = () => {
     (sum, exp) => sum + exp.amount,
     0
   );
+
+  // Always use MongoDB ID for navigation
+  const mongoId = group.id;
 
   return (
     <div className="min-h-screen bg-white">
@@ -230,7 +240,7 @@ const GroupDashboard = () => {
           {/* Settlement banner */}
           {group.expenses && group.expenses.length > 0 && (
             <button
-              onClick={() => navigate(`/group/${groupId}/settlement`)}
+              onClick={() => navigate(`/group/${mongoId}/settlement`)}
               className="w-full border border-coral-200 bg-coral-50 hover:bg-coral-100 rounded-lg p-4 text-left transition-colors group"
             >
               <div className="flex items-center justify-between">
