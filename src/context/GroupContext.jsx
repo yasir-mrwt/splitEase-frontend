@@ -43,6 +43,7 @@ export const GroupProvider = ({ children }) => {
 
   /**
    * Get group by ID (handles both shareId and MongoDB ID)
+   * THIS IS THE FIXED VERSION - PRESERVES ORIGINAL LOGIC
    */
   const getGroup = async (groupId) => {
     setLoading(true);
@@ -55,8 +56,10 @@ export const GroupProvider = ({ children }) => {
       const isMongoId = /^[0-9a-fA-F]{24}$/.test(groupId);
 
       if (isMongoId) {
+        // It's a MongoDB ID, use the /id/ route
         response = await api.getGroupById(groupId);
       } else {
+        // It's a shareId (8 chars), use the regular route
         response = await api.getGroupByShareId(groupId);
       }
 
@@ -72,9 +75,10 @@ export const GroupProvider = ({ children }) => {
   };
 
   /**
-   * Get group by share ID
+   * Get group by share ID (for URL-based access)
    */
   const getGroupByShareId = async (shareId) => {
+    // Just call getGroup - it already handles shareId
     return getGroup(shareId);
   };
 
@@ -86,12 +90,13 @@ export const GroupProvider = ({ children }) => {
     setError(null);
 
     try {
+      // Create the expense
       await api.createExpense({
         ...expense,
         groupId: groupId,
       });
 
-      // Refresh the group data
+      // Refresh the group data - always use MongoDB ID for this
       const response = await api.getGroupById(groupId);
       const updatedGroup = response.group;
       setCurrentGroup(updatedGroup);
@@ -112,9 +117,10 @@ export const GroupProvider = ({ children }) => {
     setError(null);
 
     try {
+      // Delete the expense
       await api.deleteExpense(expenseId);
 
-      // Refresh the group data
+      // Refresh the group data - always use MongoDB ID for this
       const response = await api.getGroupById(groupId);
       const updatedGroup = response.group;
       setCurrentGroup(updatedGroup);
@@ -206,6 +212,7 @@ export const GroupProvider = ({ children }) => {
     setError(null);
 
     try {
+      // Settlement always uses MongoDB ID
       const response = await api.getGroupSettlement(groupId);
       return response;
     } catch (err) {
