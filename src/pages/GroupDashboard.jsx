@@ -8,6 +8,7 @@ import {
   ArrowRight,
   AlertCircle,
   Loader2,
+  UserPlus,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Button from "../components/Button";
@@ -20,15 +21,23 @@ import { useClipboard } from "../hooks/useClipboard";
 const GroupDashboard = () => {
   const { groupId } = useParams();
   const navigate = useNavigate();
-  const { getGroup, addExpense, deleteExpense, setCurrentGroup, loading } =
-    useGroup();
+  const {
+    getGroup,
+    addExpense,
+    deleteExpense,
+    addMember,
+    setCurrentGroup,
+    loading,
+  } = useGroup();
   const { copied, copyToClipboard } = useClipboard();
 
   const [group, setGroup] = useState(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showAddMember, setShowAddMember] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [newMemberName, setNewMemberName] = useState("");
 
   const [expenseForm, setExpenseForm] = useState({
     description: "",
@@ -103,7 +112,7 @@ const GroupDashboard = () => {
       setShowAddExpense(false);
     } catch (error) {
       console.error("Error adding expense:", error);
-      alert("Failed to add expense. Please try again.");
+      alert(error.message || "Failed to add expense. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -123,7 +132,38 @@ const GroupDashboard = () => {
       setExpenseToDelete(null);
     } catch (error) {
       console.error("Error deleting expense:", error);
-      alert("Failed to delete expense. Please try again.");
+      alert(error.message || "Failed to delete expense. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAddMember = async () => {
+    if (!newMemberName.trim()) {
+      alert("Please enter a member name");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const updatedGroup = await addMember(group.id, newMemberName.trim());
+      setGroup(updatedGroup);
+
+      // Update expense form to include new member in split
+      const memberIds = updatedGroup.members.map((m) => m.id || m._id);
+      setExpenseForm((prev) => ({
+        ...prev,
+        splitBetween: memberIds,
+      }));
+
+      setNewMemberName("");
+      setShowAddMember(false);
+    } catch (error) {
+      console.error("Error adding member:", error);
+      alert(
+        error.message || "Failed to add member. Member names must be unique."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -154,7 +194,6 @@ const GroupDashboard = () => {
   };
 
   const handleShareLink = () => {
-    // Create share URL using shareId if available, otherwise use MongoDB ID
     const baseUrl = window.location.origin;
     const shareIdentifier = group.shareId || group.id;
     const shareUrl = `${baseUrl}/group/${shareIdentifier}`;
@@ -345,9 +384,18 @@ const GroupDashboard = () => {
 
           {/* Members Column */}
           <div>
-            <h2 className="text-lg font-semibold text-slate-warm-900 mb-4">
-              Members
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-slate-warm-900">
+                Members
+              </h2>
+              <button
+                onClick={() => setShowAddMember(true)}
+                className="flex items-center gap-2 text-sm text-coral-600 hover:text-coral-700 font-medium transition-colors"
+              >
+                <UserPlus className="w-4 h-4" />
+                Add member
+              </button>
+            </div>
 
             <div className="space-y-2">
               {group.members &&
@@ -355,7 +403,6 @@ const GroupDashboard = () => {
                   const memberId = member.id || member._id;
                   const balance = balances[memberId] || 0;
                   const isOwed = balance > 0;
-                  const owes = balance < 0;
                   const isSettled = Math.abs(balance) < 0.01;
 
                   return (
@@ -517,6 +564,63 @@ const GroupDashboard = () => {
                 </>
               ) : (
                 "Add expense"
+              )}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Add Member Modal */}
+      <Modal
+        isOpen={showAddMember}
+        onClose={() => {
+          setShowAddMember(false);
+          setNewMemberName("");
+        }}
+        title="Add member"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Member name"
+            placeholder="Enter member name"
+            value={newMemberName}
+            onChange={(e) => setNewMemberName(e.target.value)}
+            autoFocus
+            required
+          />
+
+          <div className="bg-slate-warm-50 border border-slate-warm-200 rounded-lg p-3">
+            <p className="text-xs text-slate-warm-600">
+              New member will be automatically included in future expense
+              splits.
+            </p>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setShowAddMember(false);
+                setNewMemberName("");
+              }}
+              fullWidth
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddMember}
+              fullWidth
+              disabled={!newMemberName.trim() || isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Adding...
+                </>
+              ) : (
+                "Add member"
               )}
             </Button>
           </div>
